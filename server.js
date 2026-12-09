@@ -189,8 +189,19 @@ router.put("/api/user/:username/admin", ensureAdmin, function (req, res) {
 router.put("/api/user/:username/blanket", ensureAdmin, function (req, res) {
     store.giveUserBlanket(req.params.username, makeOK(res));
 });
+// remove admin rights from a user (admins cannot demote themselves, to avoid a lock-out)
+router.delete("/api/user/:username/admin", ensureAdmin, function (req, res) {
+    if (req.params.username === req.user.username) {
+        return res.status(403).json({ error: "Admins cannot remove their own admin role." });
+    }
+    store.removeUserAdmin(req.params.username, makeOK(res));
+});
+// remove blanket okay for contributions from a user
+router.delete("/api/user/:username/blanket", ensureAdmin, function (req, res) {
+    store.removeUserBlanket(req.params.username, makeOK(res));
+});
 // get user data
-router.get("/api/user/:username", ensureAPIAuth, function (req, res) {
+router.get("/api/user/:username",ensureAPIAuth, function (req, res) {
     store.getUser(req.params.username, makeRes(res));
 });
 // set affiliation on user

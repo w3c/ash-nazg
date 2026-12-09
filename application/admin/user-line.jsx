@@ -14,12 +14,12 @@ export default class UserLine extends React.Component {
         super(props);
         this.state = { admin: props.admin, blanket: props.blanket };
     }
-    makeAdmin () {
-        this.refs.admin.disabled = true;
+    setRole (role, grant, successMessage, failureMessage) {
+        this.refs[role].disabled = true;
         fetch(
-            pp + "api/user/" + this.props.username + "/admin"
+            pp + "api/user/" + this.props.username + "/" + role
         ,   {
-                method:     "put"
+                method:     grant ? "put" : "delete"
             ,   headers:    { "Content-Type": "application/json" }
             ,   body:       "{}"
             ,   credentials: "include"
@@ -27,38 +27,27 @@ export default class UserLine extends React.Component {
         )
         .then(utils.jsonHandler)
         .then((data) => {
+            this.refs[role].disabled = false;
             if (data.ok) {
-                MessageActions.success("User turned into admin.");
-                return this.setState({ admin: true });
+                MessageActions.success(successMessage);
+                return this.setState({ [role]: grant });
             }
-            this.refs.admin.disabled = false;
-            MessageActions.error("Failure to set admin flag on user: " + data.error);
+            MessageActions.error(failureMessage + data.error);
         })
         .catch(utils.catchHandler)
         ;
     }
+    makeAdmin () {
+        this.setRole("admin", true, "User turned into admin.", "Failure to set admin flag on user: ");
+    }
+    removeAdmin () {
+        this.setRole("admin", false, "Admin role removed from user.", "Failure to remove admin flag from user: ");
+    }
     makeBlanket () {
-        this.refs.blanket.disabled = true;
-        fetch(
-            pp + "api/user/" + this.props.username + "/blanket"
-        ,   {
-                method:     "put"
-            ,   headers:    { "Content-Type": "application/json" }
-            ,   body:       "{}"
-            ,   credentials: "include"
-            }
-        )
-        .then(utils.jsonHandler)
-        .then((data) => {
-            if (data.ok) {
-                MessageActions.success("User given blanket contribution rights.");
-                return this.setState({ blanket: true });
-            }
-            this.refs.blanket.disabled = false;
-            MessageActions.error("Failure to set blanket flag on user: " + data.error);
-        })
-        .catch(utils.catchHandler)
-        ;
+        this.setRole("blanket", true, "User given blanket contribution rights.", "Failure to set blanket flag on user: ");
+    }
+    removeBlanket () {
+        this.setRole("blanket", false, "Blanket contribution rights removed from user.", "Failure to remove blanket flag from user: ");
     }
     render () {
         let props = this.props
@@ -69,8 +58,10 @@ export default class UserLine extends React.Component {
         ,   name
         ,   pic
         ;
-        if (!st.admin) makeAdmin = <button onClick={this.makeAdmin.bind(this)} ref="admin">Make admin</button>;
-        if (!st.blanket) makeBlanket = <button onClick={this.makeBlanket.bind(this)} ref="blanket">Blanket</button>;
+        if (st.admin) makeAdmin = <button onClick={this.removeAdmin.bind(this)} ref="admin">Remove admin</button>;
+        else makeAdmin = <button onClick={this.makeAdmin.bind(this)} ref="admin">Make admin</button>;
+        if (st.blanket) makeBlanket = <button onClick={this.removeBlanket.bind(this)} ref="blanket">Remove blanket</button>;
+        else makeBlanket = <button onClick={this.makeBlanket.bind(this)} ref="blanket">Blanket</button>;
         if (props.email) name = <a href={"mailto:" + props.email}>{props.displayName}</a>;
         else name = props.displayName;
         if (props.pic) pic = <img src={props.pic} alt={props.displayName} width="46"/>;

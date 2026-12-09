@@ -111,8 +111,8 @@ export default class RepoNew extends React.Component {
     }
 
     onRepoNameChange (ev) {
-        if (!Object.keys(this.state.orgRepos).length) return;
         let org = utils.val(this.refs.org);
+        if (!org || !this.state.orgRepos[org]) return;
         switch(this.state.mode) {
             case "new":
                 if (this.state.orgRepos[org].indexOf(ev.target.value) !== -1) {
@@ -238,7 +238,7 @@ export default class RepoNew extends React.Component {
     render () {
         let st = this.state
         ,   results = "";
-        let org = st.org || (st.orgs ? st.orgs[0] : null);
+        let org = st.org;
         let repos = org && Object.keys(st.orgRepos).length ? st.orgRepos[org] : [];
         const cgDisabled = org === W3C_ORG;
         let selectedGroupType = st.repoGroups.length ? st.groups.filter(g => g.w3cid == st.repoGroups[0])[0].groupType : null;
@@ -278,7 +278,8 @@ export default class RepoNew extends React.Component {
                         <form onSubmit={this.onSubmit.bind(this)} ref="form">
                             <div className="formline">
                                 <label htmlFor="repo">pick organisation or account, and repository name</label>
-                                <select ref="org" defaultValue={st.org ? st.org : st.lastAddedRepo.org} required onChange={this.updateOrg.bind(this)}>
+                                <select ref="org" defaultValue={st.org || ""} required onChange={this.updateOrg.bind(this)}>
+                                    <option value="" disabled>select an organisation</option>
                                     {st.orgs.map((org) => { return <option value={org} key={org}>{org}</option>; })}
                                 </select>
                                 {" / "}
@@ -293,7 +294,7 @@ export default class RepoNew extends React.Component {
                             </div>
                             <div className="formline">
             <label htmlFor="groups">relevant group(s)</label>
-                                <select ref="groups" id="groups" defaultValue={st.initGroups ? st.initGroups : st.lastAddedRepo.groups} multiple size="10" required onChange={this.updateGroups.bind(this)}>
+                                <select ref="groups" id="groups" defaultValue={st.initGroups} multiple size="10" required onChange={this.updateGroups.bind(this)}>
                                    <optgroup label='Community Groups'>
                                     {cgs.map((g) => { return <option value={g.w3cid} key={g.w3cid} disabled={cgDisabled || (selectedGroupType ? g.groupType != selectedGroupType : false)}>{g.name}</option>; })}
                                    </optgroup>

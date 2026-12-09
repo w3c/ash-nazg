@@ -5,6 +5,7 @@ import {RadioGroup, Radio} from 'react-radio-group';
 import MessageActions from "../actions/messages";
 
 require("isomorphic-fetch");
+const W3C_ORG = "w3c";
 let utils = require("./utils")
 ,   pp = utils.pathPrefix()
 ;
@@ -96,7 +97,17 @@ export default class RepoNew extends React.Component {
 
     updateOrg (ev) {
         let org = utils.val(this.refs.org);
+        if (org === W3C_ORG) this.deselectCommunityGroups();
         this.updateState({org: org});
+    }
+
+    deselectCommunityGroups () {
+        const select = this.refs.groups;
+        const cgIds = this.state.groups.filter(g => g.groupType === 'CG').map(g => String(g.w3cid));
+        Array.from(select.options).forEach(option => {
+            if (cgIds.includes(option.value)) option.selected = false;
+        });
+        this.updateState({repoGroups: utils.val(this.refs.groups)});
     }
 
     onRepoNameChange (ev) {
@@ -229,6 +240,7 @@ export default class RepoNew extends React.Component {
         ,   results = "";
         let org = st.org || (st.orgs ? st.orgs[0] : null);
         let repos = org && Object.keys(st.orgRepos).length ? st.orgRepos[org] : [];
+        const cgDisabled = org === W3C_ORG;
         let selectedGroupType = st.repoGroups.length ? st.groups.filter(g => g.w3cid == st.repoGroups[0])[0].groupType : null;
         let contributingLink, licenseLink;
         if (selectedGroupType) {
@@ -283,7 +295,7 @@ export default class RepoNew extends React.Component {
             <label htmlFor="groups">relevant group(s)</label>
                                 <select ref="groups" id="groups" defaultValue={st.initGroups ? st.initGroups : st.lastAddedRepo.groups} multiple size="10" required onChange={this.updateGroups.bind(this)}>
                                    <optgroup label='Community Groups'>
-                                    {cgs.map((g) => { return <option value={g.w3cid} key={g.w3cid} disabled={selectedGroupType ? g.groupType != selectedGroupType : false}>{g.name}</option>; })}
+                                    {cgs.map((g) => { return <option value={g.w3cid} key={g.w3cid} disabled={cgDisabled || (selectedGroupType ? g.groupType != selectedGroupType : false)}>{g.name}</option>; })}
                                    </optgroup>
                                    <optgroup label='Working Groups'>
                                     {wgs.map((g) => { return <option value={g.w3cid} key={g.w3cid} disabled={selectedGroupType ? g.groupType != selectedGroupType : false}>{g.name}</option>; })}

@@ -146,6 +146,9 @@ Blanket is a different type of superpower: users with blanket access are conside
 contributors to ALL repos, irrespective of their group memberships. This should normally be 
 restricted to W3C team people.
 
+Both roles can be revoked from the same list (the button becomes "Remove admin" / "Remove blanket"). 
+Admins cannot remove their own admin role.
+
 ### Admin > Groups
 
 This is a list of all W3C groups. You will note that most have an "Add" button next to them: those 

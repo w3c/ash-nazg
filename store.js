@@ -269,6 +269,20 @@ Store.prototype = {
             this.add(doc, cb);
         }.bind(this));
     }
+,   removeUserAdmin:  function (username, cb) {
+        this.getUser(username, function (err, doc) {
+            if (err) return cb(err);
+            doc.admin = false;
+            this.add(doc, cb);
+        }.bind(this));
+    }
+,   removeUserBlanket:  function (username, cb) {
+        this.getUser(username, function (err, doc) {
+            if (err) return cb(err);
+            doc.blanket = false;
+            this.add(doc, cb);
+        }.bind(this));
+    }
 ,   mergeOnUser:  function (username, data, cb) {
         this.getUser(username, function (err, doc) {
             if (err) return cb(err);

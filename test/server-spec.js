@@ -34,6 +34,7 @@ var githubCode = 'abcd';
 var testUser = {ghID: '111', emails: ["test@example.com"], username: "--ghtest"};
 var testUser2 = {ghID: '112', emails: ["foobar@example.com"], username: "--foobar", w3cid: 123, affiliation: 456, affiliationName: "ACME Inc", w3capi: "aaaaa", emails:[]};
 var testUser3 = {ghID: '115', emails: ["barfoo@example.com"], username: "--barfoo", w3cid: 124};
+var revokeTestUser = {ghID: '999', username: "--revoketest"};
 var testUser3_w3capi = "bbbbb";
 var w3cGroup = {id: "42", type: "working group", shortType: "wg", shortname: "test", name: "Test Working Group"};
 var w3cGroup2 = {id: "12", type: "working group", shortType: "wg", shortname: "othertest", name: "Other Test Working Group"};
@@ -575,7 +576,7 @@ describe('Server manages requests from regular logged-in users', function () {
     });
 
     it('responds with 403 to admin DELETE routes', function testAdminDELETERoutes(done) {
-        var protectedDELETEs = ["api/repos/acme/existingrepo"];
+        var protectedDELETEs = ["api/repos/acme/existingrepo", "api/user/--ghtest/admin", "api/user/--ghtest/blanket"];
         erroringroutes(req.delete, protectedDELETEs, 403, done);
     });
 
@@ -711,6 +712,45 @@ describe('Server manages requests from advanced privileged users in a set up rep
             authAgent
                 .get('/api/logged-in')
                 .expect(200, {ok: true, login: testUser.username, admin: true}, done);
+        });
+    });
+
+    it('allows admins to remove the blanket role from a user', function testRemoveBlanket(done) {
+        store.addUser(Object.assign({}, revokeTestUser, {blanket: true}), function(err) {
+            if (err) return done(err);
+            store.makeUserAdmin(testUser.username, function() {
+                authAgent
+                    .delete('/api/user/' + revokeTestUser.username + '/blanket')
+                    .expect(200, function(err) {
+                        if (err) return done(err);
+                        store.getUser(revokeTestUser.username, function(err, user) {
+                            expect(user.blanket).to.be(false);
+                            done(err);
+                        });
+                    });
+            });
+        });
+    });
+
+    it('allows admins to remove the admin role from another user', function testRemoveAdmin(done) {
+        store.addUser(Object.assign({}, revokeTestUser, {admin: true}), function() {
+            authAgent
+                .delete('/api/user/' + revokeTestUser.username + '/admin')
+                .expect(200, function(err) {
+                    if (err) return done(err);
+                    store.getUser(revokeTestUser.username, function(err, user) {
+                        expect(user.admin).to.be(false);
+                        done(err);
+                    });
+                });
+        });
+    });
+
+    it('does not allow admins to remove their own admin role', function testRemoveOwnAdmin(done) {
+        store.makeUserAdmin(testUser.username, function() {
+            authAgent
+                .delete('/api/user/' + testUser.username + '/admin')
+                .expect(403, done);
         });
     });
 
